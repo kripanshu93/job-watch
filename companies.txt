@@ -18,7 +18,6 @@ greenhouse:anthropic
 greenhouse:scaleai
 greenhouse:dropbox
 greenhouse:smartsheet
-greenhouse:hightouch
 greenhouse:omadahealth
 greenhouse:bloomreach
 greenhouse:onbe
@@ -57,7 +56,6 @@ ashby:ramp
 ashby:notion
 ashby:linear
 ashby:vercel
-ashby:retool
 ashby:perplexity
 ashby:harvey
 ashby:elevenlabs
@@ -66,7 +64,6 @@ ashby:mercury
 ashby:deel
 ashby:openai
 ashby:replit
-ashby:clay
 ashby:posthog
 ashby:cohere
 ashby:benchling
