@@ -1,5 +1,9 @@
 name: sources-test
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        default: sources-test.mjs
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -8,4 +12,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: node tests/sources-test.mjs
+      - run: node tests/${{ inputs.script }}
