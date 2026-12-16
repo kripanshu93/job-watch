@@ -49,6 +49,7 @@ const readers = {
       const c = j.categories || {}; const sr = j.salaryRange;
       return { id: j.id, title: j.text, location: (c.allLocations?.length ? c.allLocations.join("; ") : c.location || "") + (j.workplaceType && j.workplaceType !== "unspecified" ? ` (${j.workplaceType})` : ""),
         published: j.createdAt ? new Date(j.createdAt).toISOString() : null, url: j.hostedUrl,
+        text: [j.descriptionPlain, ...(j.lists || []).map(l => l.text + " " + (l.content || "")), j.additionalPlain].join(" "),
         pay: sr && (sr.min || sr.max) ? `${sr.currency || "USD"} ${Number(sr.min || 0).toLocaleString("en-US")}–${Number(sr.max || 0).toLocaleString("en-US")}` : "" };
     });
   },
@@ -56,7 +57,7 @@ const readers = {
     const d = await getJSON(`https://api.ashbyhq.com/posting-api/job-board/${slug}?includeCompensation=true`);
     return (d.jobs || []).filter(j => j.isListed !== false).map(j => ({ id: j.id, title: j.title,
       location: [j.location, ...(j.secondaryLocations || []).map(s => s.location)].filter(Boolean).join("; ") + (j.isRemote ? " (remote)" : ""),
-      published: j.publishedAt, url: j.jobUrl, pay: j.compensation?.compensationTierSummary || "" }));
+      published: j.publishedAt, url: j.jobUrl, text: j.descriptionPlain || "", pay: j.compensation?.compensationTierSummary || "" }));
   },
 };
 
@@ -70,6 +71,22 @@ function wanted(title) {
   // plain "project manager" is usually construction/engineering; keep only tech ones
   if (/project manager/i.test(title) && !/product|program/i.test(title) && !/\b(software|it|technical|technology|digital|data|ai|ml|platform|saas|cloud|implementation|agile|scrum|product)\b/i.test(title)) return false;
   return true;
+}
+
+// ---- sponsorship check from the job description -------------------------
+const NO_SPONSOR = /\b(?:not|unable to|cannot|can'?t|won'?t|will not|does not|do not|is not able to|are not able to|no)\s+(?:be able to\s+)?(?:provide|offer|support|sponsor|consider)\w*\s+(?:\w+\s+){0,5}?(?:visa|sponsorship|h-?1b|work authorization)|without\s+(?:the\s+)?(?:need\s+for\s+)?(?:current\s+or\s+future\s+|future\s+)?(?:employer\s+|visa\s+|immigration\s+)?sponsorship|sponsorship\s+(?:is\s+)?not\s+(?:available|offered|provided|possible)|no\s+(?:visa\s+)?sponsorship|(?:u\.?s\.?|united states)\s+citizenship\s+(?:is\s+)?required|must\s+be\s+(?:a\s+)?(?:u\.?s\.?|united states)\s+citizen|(?:active|current)\s+(?:\w+\s+)?(?:security\s+)?clearance\s+(?:is\s+)?required|(?:secret|ts\/sci|top secret)\s+clearance/i;
+const YES_SPONSOR = /\b(?:will|can|able to|do|does|happy to|open to)\s+(?:provide|offer|sponsor|support|consider)\w*\s+(?:\w+\s+){0,3}?(?:visa|sponsorship|h-?1b)|(?:visa\s+)?sponsorship\s+(?:is\s+)?available|we\s+sponsor\s+visas/i;
+const plain = h => (h || "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/&nbsp;|&#160;/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+async function sponsorship(j) {
+  let text = j.text || "";
+  if (!text && j.ats === "greenhouse") {
+    try { text = (await getJSON(`https://boards-api.greenhouse.io/v1/boards/${j.company}/jobs/${j.id}`)).content || ""; } catch { }
+  }
+  text = plain(text);
+  if (!text) return "unknown";
+  if (NO_SPONSOR.test(text)) return "no";
+  if (YES_SPONSOR.test(text)) return "yes";
+  return "not mentioned";
 }
 
 // higher = better fit for a new-MBA PM candidate
@@ -87,17 +104,18 @@ function score(j) {
   s += ageH < 1 ? 1.5 : ageH < 3 ? 1 : ageH < 12 ? 0.5 : 0;
   if (j.pay) s += 0.3;
   if (/remote/i.test(j.location)) s += 0.3;
+  if (j.visa === "yes") s += 1;
   return Math.round(s * 10) / 10;
 }
 
-async function createDigest(jobs) {
+async function createDigest(jobs, dropped) {
   const repo = process.env.GITHUB_REPOSITORY, token = process.env.GITHUB_TOKEN, owner = process.env.GITHUB_REPOSITORY_OWNER;
   const age = j => { const m = Math.round((Date.now() - Date.parse(j.published)) / 60000); return m < 120 ? `${m} min` : `${Math.round(m / 60)} h`; };
   const esc = s => (s || "").replace(/\|/g, "/").replace(/\n/g, " ");
-  const rows = jobs.slice(0, DIGEST_ROWS).map((j, i) => `| ${i + 1} | ${j.score} | [${esc(j.title)}](${j.url}) | ${esc(pretty(j.company))} | ${esc(j.location).slice(0, 60) || "n/a"} | ${age(j)} ago | ${esc(j.pay) || ""} | ${j.ats} |`);
+  const rows = jobs.slice(0, DIGEST_ROWS).map((j, i) => `| ${i + 1} | ${j.score} | [${esc(j.title)}](${j.url}) | ${esc(pretty(j.company))} | ${esc(j.location).slice(0, 60) || "n/a"} | ${age(j)} ago | ${esc(j.pay) || ""} | ${j.visa === "yes" ? "✅ sponsors" : j.visa === "unknown" ? "?" : "not mentioned"} | ${j.ats} |`);
   const body = [
-    `**${jobs.length} new matching jobs** this run, best fit first.`, "",
-    `| # | Fit | Role | Company | Location | Posted | Pay | Board |`, `|---|---|---|---|---|---|---|---|`, ...rows,
+    `**${jobs.length} new matching jobs** this run, best fit first.` + (dropped.length ? ` ${dropped.length} more were left out because the description says no visa sponsorship or requires US citizenship/clearance.` : ""), "",
+    `| # | Fit | Role | Company | Location | Posted | Pay | Visa | Board |`, `|---|---|---|---|---|---|---|---|---|`, ...rows,
     jobs.length > DIGEST_ROWS ? `\n_${jobs.length - DIGEST_ROWS} lower-ranked matches not shown._` : "", "",
     `<details><summary>Job keys</summary>\n\n${jobs.slice(0, DIGEST_ROWS).map(j => "`" + j.key + "`").join(" ")}\n</details>`, "",
     owner ? `@${owner}` : "",
@@ -142,16 +160,20 @@ async function main() {
     } catch (e) { errors.push(`${entry}: ${e.message}`); }
   });
 
-  for (const j of fresh) j.score = score(j);
-  fresh.sort((a, b) => b.score - a.score || Date.parse(b.published) - Date.parse(a.published));
+  await pool(fresh, 8, async j => { j.visa = await sponsorship(j); });
+  const dropped = fresh.filter(j => j.visa === "no");
+  const keep = fresh.filter(j => j.visa !== "no");
+  for (const j of keep) j.score = score(j);
+  keep.sort((a, b) => b.score - a.score || Date.parse(b.published) - Date.parse(a.published));
   let opened = 0;
-  if (fresh.length && await createDigest(fresh)) opened = 1;
+  if (keep.length && await createDigest(keep, dropped)) opened = 1;
+  dropped.forEach(j => console.log(`  dropped (no sponsorship): ${j.title} | ${j.company}`));
 
   const old = Date.now() - 60 * 86400e3;
   for (const m of [seen.jobs, seen.titles]) for (const k of Object.keys(m)) if (m[k] < old) delete m[k];
   fs.writeFileSync("seen.json", JSON.stringify(seen));
-  console.log(`Checked ${ok}/${companies.length} boards, ${scanned} jobs in ${Math.round((Date.now() - t0) / 1000)}s. New matches: ${fresh.length}. Digest issues opened: ${opened}.`);
-  fresh.slice(0, 15).forEach(j => console.log(`  ${j.score}  ${j.title} | ${j.company} | ${j.location}`));
+  console.log(`Checked ${ok}/${companies.length} boards, ${scanned} jobs in ${Math.round((Date.now() - t0) / 1000)}s. New matches: ${fresh.length} (${dropped.length} dropped for sponsorship). Digest issues opened: ${opened}.`);
+  keep.slice(0, 15).forEach(j => console.log(`  ${j.score}  [visa: ${j.visa}]  ${j.title} | ${j.company} | ${j.location}`));
   if (errors.length) console.log(`${errors.length} boards failed, e.g.:\n  ` + errors.slice(0, 10).join("\n  "));
 }
 main().catch(e => { console.error(e); process.exit(1); });
