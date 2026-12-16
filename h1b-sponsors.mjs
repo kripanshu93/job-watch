@@ -17,33 +17,43 @@ for (const y of [fy, fy - 1]) for (const q of [4, 3, 2, 1]) {
 const UA = { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36" };
 
 // The quarterly files are cumulative for the fiscal year, so the newest one per year is enough.
-const files = []; const yearsDone = new Set();
-for (const url of candidates) {
-  const y = url.match(/FY(\d{4})/)[1];
-  if (yearsDone.has(y)) continue;
-  const h = await fetch(url, { headers: { ...UA, accept: "*/*", "accept-language": "en-US,en;q=0.9", referer: "https://www.dol.gov/agencies/eta/foreign-labor/performance", range: "bytes=0-1023" } }).catch(() => null);
-  if (h) await h.arrayBuffer().catch(() => null);
-  console.log(`${h?.status ?? "ERR"}  ${url}`);
-  if (h && (h.ok || h.status === 206) && /sheet|octet|excel|zip/i.test(h.headers.get("content-type") || "")) { files.push(url); yearsDone.add(y); }
-}
-if (!files.length) { console.log("No LCA disclosure file found at the known addresses."); process.exit(1); }
-
+// Preferred input: h1b-employers.csv (employer,count), made from a DOL file that
+// was downloaded in a normal browser (dol.gov blocks GitHub's servers).
 const employers = new Map(); // name -> count
-for (const url of files) {
-  console.log(`Downloading ${url}`);
-  const buf = Buffer.from(await (await fetch(url, { headers: { ...UA, accept: "*/*", referer: "https://www.dol.gov/agencies/eta/foreign-labor/performance" } })).arrayBuffer());
-  console.log(`  ${Math.round(buf.length / 1e6)} MB, parsing...`);
-  const wb = XLSX.read(buf, { type: "buffer", dense: true });
-  const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
-  let kept = 0;
-  for (const r of rows) {
-    if (!/certified/i.test(r.CASE_STATUS || "") || /withdrawn/i.test(r.CASE_STATUS || "")) continue;
-    if (!/h-?1b/i.test(r.VISA_CLASS || "H-1B")) continue;
-    if (!TITLE.test(r.JOB_TITLE || "")) continue;
-    const name = (r.EMPLOYER_NAME || "").trim(); if (!name) continue;
-    employers.set(name, (employers.get(name) || 0) + 1); kept++;
+const files = [];
+if (fs.existsSync("h1b-employers.csv")) {
+  for (const line of fs.readFileSync("h1b-employers.csv", "utf8").split("\n").slice(1)) {
+    const m = line.match(/^"?(.*?)"?,(\d+)\s*$/); if (m) employers.set(m[1].replace(/""/g, '"'), Number(m[2]));
   }
-  console.log(`  ${rows.length} filings, ${kept} certified PM-type H-1B filings`);
+  files.push("h1b-employers.csv");
+} else {
+  const files = []; const yearsDone = new Set();
+  for (const url of candidates) {
+    const y = url.match(/FY(\d{4})/)[1];
+    if (yearsDone.has(y)) continue;
+    const h = await fetch(url, { headers: { ...UA, accept: "*/*", "accept-language": "en-US,en;q=0.9", referer: "https://www.dol.gov/agencies/eta/foreign-labor/performance", range: "bytes=0-1023" } }).catch(() => null);
+    if (h) await h.arrayBuffer().catch(() => null);
+    console.log(`${h?.status ?? "ERR"}  ${url}`);
+    if (h && (h.ok || h.status === 206) && /sheet|octet|excel|zip/i.test(h.headers.get("content-type") || "")) { files.push(url); yearsDone.add(y); }
+  }
+  if (!files.length) { console.log("No LCA disclosure file reachable. Add h1b-employers.csv instead."); process.exit(1); }
+
+  for (const url of files) {
+    console.log(`Downloading ${url}`);
+    const buf = Buffer.from(await (await fetch(url, { headers: { ...UA, accept: "*/*", referer: "https://www.dol.gov/agencies/eta/foreign-labor/performance" } })).arrayBuffer());
+    console.log(`  ${Math.round(buf.length / 1e6)} MB, parsing...`);
+    const wb = XLSX.read(buf, { type: "buffer", dense: true });
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
+    let kept = 0;
+    for (const r of rows) {
+      if (!/certified/i.test(r.CASE_STATUS || "") || /withdrawn/i.test(r.CASE_STATUS || "")) continue;
+      if (!/h-?1b/i.test(r.VISA_CLASS || "H-1B")) continue;
+      if (!TITLE.test(r.JOB_TITLE || "")) continue;
+      const name = (r.EMPLOYER_NAME || "").trim(); if (!name) continue;
+      employers.set(name, (employers.get(name) || 0) + 1); kept++;
+    }
+    console.log(`  ${rows.length} filings, ${kept} certified PM-type H-1B filings`);
+  }
 }
 console.log(`${employers.size} employers filed for PM-type H-1Bs`);
 
