@@ -1,0 +1,21 @@
+{
+ "built": "2026-12-16T02:02:14.844Z",
+ "total": 3544,
+ "byAts": {
+  "greenhouse": 1393,
+  "lever": 357,
+  "ashby": 1794
+ },
+ "bySource": {
+  "wayback": 2839,
+  "commoncrawl": 26,
+  "github-list": 209,
+  "companies.txt": 20,
+  "yc": 413,
+  "russell1000": 18,
+  "sp500": 5,
+  "wiki-ca": 14
+ },
+ "candidates": 6511,
+ "names": 5851
+}
