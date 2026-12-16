@@ -1,0 +1,279 @@
+# Extra company names to check for job boards (one per line). From CareerCamper internship database.
+85SIXTY
+A-C Electric Company
+ACLU of Pennsylvania
+AMETEK
+AT&T
+AWS
+AXA XL
+Accenture
+Adobe
+Aegon
+Agape Construction Co. Inc.
+Akuna Capital
+Allstate
+Alton Aviation Consultancy
+Altruist
+Alvarez & Marsal
+Amazon
+American Express
+American Heart Association
+Arch Insurance Group Inc.
+Argonne National Laboratory
+Ariana.Digital
+Associated Bank
+Astranis Space Tech
+Astranis Space Technologies
+Atmosfy
+Avery Dennison
+BDO USA
+BILL
+BNP Paribas
+BNY
+Baker Hughes
+Barclays
+Belvedere Trading, LLC
+Blizzard Entertainment
+Bridgewater Bank
+Bristol Myers Squibb
+Businessolver
+ByteDance
+CBIZ
+CLA (CliftonLarsonAllen)
+CSI-Cancer: USC Michelson Center Convergent Science Institute in Cancer
+Capital One
+Cardinal Health
+Carr, Riggs & Ingram
+Caterpillar Inc.
+Cathay Bank
+Cedana
+Centene Corporation
+Center for Public Partnerships & Research
+Centific
+Charles River Associates
+Chase
+Chevron
+Ciena
+City and County of San Francisco
+Coco
+Coherent Corp.
+CohnReznick
+CommonSpirit Health
+Commonwealth of Kentucky
+Consensus Cloud Solutions
+Convergrint
+CorVel Corporation
+Cornerstone Research
+Coverys
+Crowe
+DRW
+Daktronics
+Databricks
+Deloitte
+Delta Air Lines
+Dole Food Company
+E*TRADE from Morgan Stanley
+ECCO Select
+EVERSANA
+EagleView
+Earthjustice
+EisnerAmper
+EmblemHealth
+Empower
+Endeavor Health
+Enveritas
+Equitable Advisors
+FMI
+Faire
+Fannie Mae
+Federal Reserve Bank of Richmond
+First & First Consulting
+Flagstar Bank
+Foot Locker
+Formstack
+Forvis Mazars US
+GEICO
+GRID Alternatives
+Gallagher
+Gallup
+Genentech
+General Dynamics
+General Dynamics Mission Systems
+General Mills
+Global Nomadic
+Google
+Grainger
+Grant Thornton (US)
+Gray Media
+Griffis Residential
+Grow Financial
+Growth Mesh
+HCA Healthcare
+HCVT
+Harrison Street
+Herc Rentals
+Hewlett Packard Enterprise
+Hitachi Energy
+Hudson River Trading
+Huron
+IGT
+ING Hubs Poland
+IQVIA
+ITW
+Impulse Space
+InfiniteQuant
+Insight Investment
+Instacart
+J Ellington Publishing LLC
+JPMorganChase
+Jenius Bank
+Jingo
+Kearney & Company
+KeyBank
+King
+Klaviyo
+Knexus
+L3Harris Technologies
+Laserfiche
+Leonardo DRS
+Lighthouse
+Live Nation Entertainment
+MG Properties
+MUFG
+Marathon Petroleum Corporation
+Marcus & Millichap
+Marsh McLennan
+Mass Mutual Life Insurance Company
+Mayo Clinic
+Mayo Clinic Healthcare
+McNeilus Truck and Manufacturing, Inc.
+Meta
+MetaPhase
+Method
+Michael Baker International
+Milliman
+Mindful Therapy Group
+Minnesota IT Services
+Morgan Stanley
+Mortenson
+NA
+NVIDIA
+NYC Department of Social Services
+Narrative
+National Renewable Energy Lab
+Navy Federal Credit Union
+Neuralink
+New Jersey Courts
+New York Life Insurance Company
+New York State Technology Enterprise Corporation (NYSTEC)
+Nextdoor
+Nimbus Line
+North Carolina State University
+Northeastern University
+Northern Trust
+Notion
+Novogradac & Company LLP
+O'Reilly Auto Parts
+OSF HealthCare
+OSF Saint Francis Medical Center
+Onbe
+Oppenheimer & Co. Inc.
+Optiver
+Oracle
+Outfield Healthcare Partners
+PACSUN
+PIMCO
+Pacific Northwest National Laboratory
+Packaging Corporation of America
+Parsons Corporation
+PathQuest
+Penn State University
+PepsiCo
+Pfizer
+Piper Sandler
+Plante Moran
+Pony.ai
+Population Services International
+Post Consumer Brands
+Prairie Capital Advisors, Inc.
+Praxis Precision Medicines
+Procter & Gamble
+Prometheus Real Estate Group
+Protiviti
+PwC
+Qloo
+Qualcomm
+QuinStreet
+RSM US LLP
+RTX
+Ramp
+Reality Defender
+Redstone Strategy Group
+Ritchie Bros.
+Roblox
+Roche
+SAP
+SEI
+SandboxAQ
+Sandhills Global
+Savannah River Mission Completion
+Schultheis & Panettieri, LLP
+Schweitzer Engineering Laboratories (SEL)
+Sierra Club
+Silver Grove
+Single Grain | Start Growth
+Sony Electronics
+Sony Pictures Entertainment
+SonyAI
+Southern Utah University
+Space Kinetic Corp.
+Sparrow
+State Farm
+State of Minnesota
+StepStone Group
+Stripe
+Stryker
+Synthego
+TIAA
+Talent Nest Solutions
+Talentrift
+Target
+Tencent
+Texas Mutual Insurance Company
+The Johns Hopkins University - Carey Business School
+The Trade Desk
+Ticketmaster
+TikTok
+Travelers
+Trimble Inc.
+TruStage
+Truveta
+Turnberry Solutions
+UVA Health
+University of Houston
+Upstart
+V2X Inc
+Vendra (YC S24)
+Verisk
+Verition Fund Management LLC
+Verizon
+Verkada
+Vert Environmental
+Viatas AI, Inc.
+Vontier
+WEC Energy Group
+WTW
+Warner Bros. Discovery
+Wasatch Behavioral Health
+Weaver
+Wells Fargo
+Western States Fire Protection
+Westgate Resorts
+Wildlife Conservation Society
+Winland Foods
+Wipfli
+Wisconsin Public Service
+Wurl
+Zebra Technologies
+iHeartMedia
+🏢 Employer
