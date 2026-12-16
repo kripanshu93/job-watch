@@ -67,6 +67,8 @@ const pretty = slug => slug.replace(/[-_.]+/g, " ").replace(/\b\w/g, c => c.toUp
 function wanted(title) {
   if (!TITLE_INCLUDE.test(title) || TITLE_EXCLUDE.test(title)) return false;
   if (/program manager|project manager/i.test(title) && !/product|technical program/i.test(title) && PROGRAM_NOISE.test(title)) return false;
+  // plain "project manager" is usually construction/engineering; keep only tech ones
+  if (/project manager/i.test(title) && !/product|program/i.test(title) && !/\b(software|it|technical|technology|digital|data|ai|ml|platform|saas|cloud|implementation|agile|scrum|product)\b/i.test(title)) return false;
   return true;
 }
 
