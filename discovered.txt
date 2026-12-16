@@ -3,7 +3,9 @@ ashby:clickhouse
 ashby:formationbio
 ashby:gmi-cloud
 ashby:karta
+ashby:liza-health
 ashby:lumilens
+ashby:noetic
 ashby:noom-inc
 ashby:quindar
 ashby:runlayer
@@ -29,6 +31,7 @@ greenhouse:browserbaseinc
 greenhouse:clearlinktechnologiesllc
 greenhouse:clearviewhealthcarepartners
 greenhouse:coupang
+greenhouse:crossroads
 greenhouse:energyexemplarllc
 greenhouse:ethos
 greenhouse:farmcreditbankoftexas
@@ -39,6 +42,7 @@ greenhouse:grvty
 greenhouse:hunterdouglas
 greenhouse:ignitedigital
 greenhouse:insurityllc
+greenhouse:integra
 greenhouse:kaicyberinc
 greenhouse:koreaiinc
 greenhouse:meridian
