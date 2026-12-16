@@ -19,6 +19,7 @@ greenhouse:fortrobotics
 greenhouse:gitlab
 greenhouse:grvty
 greenhouse:hunterdouglas
+greenhouse:ignitedigital
 greenhouse:meridian
 greenhouse:mongodb
 greenhouse:muonspace
