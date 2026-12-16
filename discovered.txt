@@ -1,5 +1,7 @@
 # Companies found by discover.mjs (LinkedIn past-hour jobs, TechCrunch funding news). Merged into boards.txt weekly.
 ashby:clickhouse
+ashby:formationbio
+ashby:gmi-cloud
 ashby:karta
 ashby:lumilens
 ashby:quindar
@@ -22,9 +24,11 @@ greenhouse:mongodb
 greenhouse:muonspace
 greenhouse:pallet
 greenhouse:peregrine
+greenhouse:prove
 greenhouse:roblox
 greenhouse:rubrik
 greenhouse:samsungresearchamerica
+greenhouse:stmichaelsinc
 greenhouse:strivehealth
 greenhouse:vacobyhighspring
 greenhouse:westernunion
