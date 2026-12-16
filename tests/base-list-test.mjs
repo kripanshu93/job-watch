@@ -18,37 +18,22 @@ const wikiLinks = async page => [...(await wikiText(page)).matchAll(/\[\[([^\]|#
   .map(m => m[1].trim()).filter(n => !/^(File|Category|Image|Wikipedia|Template|Help|List of|Lists of)\b|:/i.test(n));
 
 const sources = {};
-sources['Wikipedia: California companies'] = await wikiLinks('List of California companies');
 {
-  const r = await get(`https://en.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent('Lists of companies of the United States by state')}&prop=links&format=json&redirects=1`, true);
-  const pages = (r.body?.parse?.links || []).map(l => l['*']).filter(p => /^List of .*compan/i.test(p));
-  console.log(`State list pages found: ${pages.length}`);
-  const names = [];
-  for (const p of pages) { names.push(...await wikiLinks(p)); await sleep(200); }
-  sources['Wikipedia: all state lists'] = names;
-}
-{
-  const r = await get('https://www.sec.gov/files/rules/other/4-460list.htm');
-  console.log(`SEC 4-460 page: HTTP ${r.status}, ${r.body.length} bytes, title: ${(r.body.match(/<title>([^<]*)/i) || [])[1]}`);
-  console.log('  sample: ' + r.body.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(1500, 1900));
-  sources['SEC 4-460 list'] = [...new Set(r.body.replace(/<[^>]+>/g, '\n').split('\n').map(s => s.trim())
-    .filter(s => /^[A-Z0-9][A-Za-z0-9 .,&'-]{2,60}$/.test(s) && /[A-Z]{3}/.test(s)))];
-}
-for (const [label, page] of [['S&P 500', 'List of S&P 500 companies'], ['Russell 1000', 'Russell 1000 Index']]) {
-  const t = await wikiText(page);
-  sources[label] = t.split('\n|-').slice(1).map(row => {
-    const m = row.match(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/);
-    return m ? (m[2] || m[1]) : '';
-  }).filter(Boolean);
-}
-{
-  const r = await get('https://www.sec.gov/files/company_tickers.json', true);
-  console.log(`SEC company_tickers.json: HTTP ${r.status}`);
-  sources['SEC all listed companies (covers Russell 3000)'] = r.body ? Object.values(r.body).map(c => c.title) : [];
   const i = await get('https://www.ishares.com/us/products/239710/ishares-russell-2000-etf/1467271812596.ajax?fileType=csv&fileName=IWM_holdings&dataType=fund');
-  console.log(`iShares Russell 2000 CSV: HTTP ${i.status}, ${i.body.split('\n').length} lines`);
+  const rows = i.body.split('\n').map(l => l.match(/^"[^"]*","([^"]+)","(Equity)"/)).filter(Boolean).map(m => m[1]);
+  sources['Russell 2000 (iShares holdings)'] = rows;
 }
-
+{
+  const r = await get('https://yc-oss.github.io/api/companies/all.json', true);
+  const all = r.body || [];
+  console.log(`YC directory: ${all.length} companies; statuses: ${JSON.stringify(all.reduce((a, c) => (a[c.status] = (a[c.status] || 0) + 1, a), {}))}`);
+  sources['Y Combinator (active, US)'] = all.filter(c => c.status === 'Active' && /USA|United States|America|Remote/i.test(JSON.stringify(c.regions || c.all_locations || ''))).map(c => c.name);
+  sources['Y Combinator hiring now'] = all.filter(c => c.status === 'Active' && c.isHiring).map(c => c.name);
+}
+{
+  const t = await wikiText('List of Russell 1000 companies');
+  sources['Russell 1000'] = t.split('\n|-').slice(1).map(row => { const m = row.match(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/); return m ? (m[2] || m[1]) : ''; }).filter(Boolean);
+}
 const STOP = /\b(the|inc|incorporated|corp|corporation|co|company|companies|holdings?|group|ltd|limited|llc|plc|lp|nv|sa|ag|se|class [a-z]|common stock|trust|bancorp|international|technologies|technology)\b/g;
 const slugs = name => {
   const base = name.toLowerCase().replace(/\(.*?\)/g, '').replace(/&/g, ' and ').replace(/[.,'’]/g, '')
