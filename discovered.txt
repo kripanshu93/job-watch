@@ -8,6 +8,7 @@ ashby:serval
 ashby:snowflake
 ashby:spoton
 ashby:substack
+ashby:teamworks
 ashby:webai
 greenhouse:axiom
 greenhouse:coupang
@@ -24,6 +25,7 @@ greenhouse:peregrine
 greenhouse:roblox
 greenhouse:rubrik
 greenhouse:samsungresearchamerica
+greenhouse:strivehealth
 greenhouse:vacobyhighspring
 greenhouse:westernunion
 lever:oliverwyman
