@@ -1,13 +1,18 @@
-// Job watcher: checks public Greenhouse, Lever and Ashby job boards for new
-// US product, program and project manager roles, and opens one GitHub issue
-// per new job. Runs on GitHub Actions every 30 minutes. No dependencies.
+// Job watcher: checks public Greenhouse, Lever and Ashby job boards (your
+// companies.txt + the built boards.txt + discovered.txt) for new US product,
+// program and project manager roles, and opens ONE ranked GitHub issue per run.
+// Runs on GitHub Actions every 30 minutes. No dependencies.
 import fs from "node:fs";
+import { pool, readList } from "./lib.mjs";
 
 // ---- settings you can change -------------------------------------------
 const TITLE_INCLUDE = /product manager|product owner|product management|program manager|project manager|product operations|product ops/i;
-const TITLE_EXCLUDE = /\b(staff|principal|director|head of|vp|vice president|group product|chief|intern|internship|co-?op|product marketing|marketing)\b/i;
-const MAX_AGE_HOURS = 48;     // ignore anything older than this (first run safety net)
-const MAX_ISSUES_PER_RUN = 25; // cap so a big batch can't flood your inbox
+const TITLE_EXCLUDE = /\b(staff|principal|director|head of|vp|vice president|group product|chief|intern|internship|co-?op|product marketing|marketing|sales|account manager|customer success|contract|contractor|temporary|part[- ]time)\b/i;
+// program/project manager titles in these areas are not PM roles
+const PROGRAM_NOISE = /\b(hr|people|benefits?|payroll|events?|legal|equity|compensation|facilities|construction|clinical|recruiting|talent|learning|l&d|communications|procurement|audit|accounting|tax|real estate|workplace|ehs|safety|grants?|nurs\w*|medical|field|site|installation|electrical|mechanical|maintenance|manufacturing|warehouse|creative|content|editorial|philanthropy|fundraising|volunteer|research program|government|federal|security clearance)\b/i;
+const MAX_AGE_HOURS = 24;      // ignore anything posted longer ago than this
+const DIGEST_ROWS = 60;        // rows shown in each run's issue
+const PARALLEL = 25;           // boards checked at once
 // -------------------------------------------------------------------------
 
 const STATES = "AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC";
@@ -21,7 +26,7 @@ function isUS(loc) {
 }
 
 async function getJSON(url) {
-  const r = await fetch(url, { headers: { "User-Agent": "job-watch/1.0", Accept: "application/json" } });
+  const r = await fetch(url, { headers: { "User-Agent": "job-watch/1.0", Accept: "application/json" }, signal: AbortSignal.timeout(30000) });
   if (r.status === 404) throw new Error("board not found (check the slug)");
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.json();
@@ -52,74 +57,94 @@ const readers = {
 
 const norm = s => (s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const fmtET = iso => new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " ET";
+const pretty = slug => slug.replace(/[-_.]+/g, " ").replace(/\b\w/g, c => c.toUpperCase());
 
-async function createIssue(job) {
+function wanted(title) {
+  if (!TITLE_INCLUDE.test(title) || TITLE_EXCLUDE.test(title)) return false;
+  if (/program manager|project manager/i.test(title) && !/product|technical program/i.test(title) && PROGRAM_NOISE.test(title)) return false;
+  return true;
+}
+
+// higher = better fit for a new-MBA PM candidate
+function score(j) {
+  const t = j.title.toLowerCase(); let s = 0;
+  if (/product manager|product management/.test(t)) s += 4;
+  else if (/product owner|technical program manager|product operations|product ops/.test(t)) s += 3;
+  else if (/program manager/.test(t)) s += 2;
+  else s += 1;
+  if (/\b(associate|apm|rotational|mba)\b/.test(t)) s += 1.5;
+  if (/\b(senior|sr\.?)\b/.test(t)) s += 1;
+  if (/\b(iii|iv|lead)\b/.test(t)) s -= 0.5;
+  if (/\b(ai|ml|data|platform|growth|payments?|fintech|consumer|marketplace|api|analytics)\b/.test(t)) s += 0.5;
+  const ageH = (Date.now() - Date.parse(j.published)) / 3600e3;
+  s += ageH < 1 ? 1.5 : ageH < 3 ? 1 : ageH < 12 ? 0.5 : 0;
+  if (j.pay) s += 0.3;
+  if (/remote/i.test(j.location)) s += 0.3;
+  return Math.round(s * 10) / 10;
+}
+
+async function createDigest(jobs) {
   const repo = process.env.GITHUB_REPOSITORY, token = process.env.GITHUB_TOKEN, owner = process.env.GITHUB_REPOSITORY_OWNER;
-  if (!repo || !token) { console.log("DRY RUN (no GitHub token):", job.company, "-", job.title); return true; }
-  const ageMin = Math.round((Date.now() - Date.parse(job.published)) / 60000);
+  const age = j => { const m = Math.round((Date.now() - Date.parse(j.published)) / 60000); return m < 120 ? `${m} min` : `${Math.round(m / 60)} h`; };
+  const esc = s => (s || "").replace(/\|/g, "/").replace(/\n/g, " ");
+  const rows = jobs.slice(0, DIGEST_ROWS).map((j, i) => `| ${i + 1} | ${j.score} | [${esc(j.title)}](${j.url}) | ${esc(pretty(j.company))} | ${esc(j.location).slice(0, 60) || "n/a"} | ${age(j)} ago | ${esc(j.pay) || ""} | ${j.ats} |`);
   const body = [
-    `**${job.title}** at **${job.company}**`, "",
-    `| | |`, `|---|---|`,
-    `| Location | ${job.location || "Not listed"} |`,
-    `| Posted | ${fmtET(job.published)} (${ageMin < 120 ? ageMin + " min" : Math.round(ageMin / 60) + " h"} before this check) |`,
-    `| Pay | ${job.pay || "Not listed"} |`,
-    `| Board | ${job.ats} |`,
-    `| Link | ${job.url} |`, "",
-    `Job key: \`${job.key}\``, "",
+    `**${jobs.length} new matching jobs** this run, best fit first.`, "",
+    `| # | Fit | Role | Company | Location | Posted | Pay | Board |`, `|---|---|---|---|---|---|---|---|`, ...rows,
+    jobs.length > DIGEST_ROWS ? `\n_${jobs.length - DIGEST_ROWS} lower-ranked matches not shown._` : "", "",
+    `<details><summary>Job keys</summary>\n\n${jobs.slice(0, DIGEST_ROWS).map(j => "`" + j.key + "`").join(" ")}\n</details>`, "",
     owner ? `@${owner}` : "",
   ].join("\n");
+  const title = `${jobs.length} new PM jobs · ${fmtET(new Date().toISOString())} · top: ${jobs[0].title} @ ${pretty(jobs[0].company)}`.slice(0, 250);
+  if (!repo || !token) { console.log("DRY RUN\n" + title + "\n" + body); return true; }
   const r = await fetch(`https://api.github.com/repos/${repo}/issues`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "User-Agent": "job-watch" },
-    body: JSON.stringify({ title: `${job.title} · ${job.company} · ${job.location || "location n/a"}`.slice(0, 250), body, labels: ["new-job", job.ats] }),
+    method: "POST", headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "User-Agent": "job-watch" },
+    body: JSON.stringify({ title, body, labels: ["digest"] }),
   });
   if (!r.ok) { console.error("Issue failed:", r.status, await r.text()); return false; }
   return true;
 }
 
 async function main() {
-  const companies = fs.readFileSync("companies.txt", "utf8").split("\n").map(l => l.trim()).filter(l => l && !l.startsWith("#"));
-  const seen = fs.existsSync("seen.json") ? JSON.parse(fs.readFileSync("seen.json", "utf8")) : { jobs: {}, titles: {} };
-  const firstRun = Object.keys(seen.jobs).length === 0;
+  const companies = [...new Set([...readList("companies.txt"), ...readList("boards.txt"), ...readList("discovered.txt")])];
+  let seen = fs.existsSync("seen.json") ? JSON.parse(fs.readFileSync("seen.json", "utf8")) : {};
+  if (seen.version !== 2) seen = { version: 2, jobs: {}, titles: seen.titles || {} }; // v2 stores matching jobs only
   const cutoff = Date.now() - MAX_AGE_HOURS * 3600e3;
   const fresh = []; const errors = [];
-  let scanned = 0;
+  let scanned = 0, ok = 0;
+  const t0 = Date.now();
 
-  for (let i = 0; i < companies.length; i += 8) {
-    await Promise.all(companies.slice(i, i + 8).map(async entry => {
-      const [ats, slug] = entry.split(":");
-      if (!readers[ats] || !slug) { errors.push(`${entry}: use greenhouse:, lever: or ashby:`); return; }
-      try {
-        const jobs = await readers[ats](slug);
-        scanned += jobs.length;
-        for (const j of jobs) {
-          const key = `${ats}-${slug}-${j.id}`;
-          if (seen.jobs[key]) continue;
-          seen.jobs[key] = Date.now();
-          if (!TITLE_INCLUDE.test(j.title) || TITLE_EXCLUDE.test(j.title)) continue;
-          if (!isUS(j.location)) continue;
-          const t = Date.parse(j.published);
-          if (isNaN(t) || t < cutoff) continue;
-          const dupKey = norm(j.title) + "|" + norm(slug);
-          if (seen.titles[dupKey]) continue; // same role already posted under another id or location
-          seen.titles[dupKey] = Date.now();
-          fresh.push({ ...j, ats, company: slug, key });
-        }
-      } catch (e) { errors.push(`${entry}: ${e.message}`); }
-    }));
-  }
+  await pool(companies, PARALLEL, async entry => {
+    const [ats, slug] = entry.split(":");
+    if (!readers[ats] || !slug) return;
+    try {
+      const jobs = await readers[ats](slug);
+      scanned += jobs.length; ok++;
+      for (const j of jobs) {
+        if (!wanted(j.title) || !isUS(j.location)) continue;
+        const t = Date.parse(j.published);
+        if (isNaN(t) || t < cutoff) continue;
+        const key = `${ats}-${slug}-${j.id}`;
+        if (seen.jobs[key]) continue;
+        seen.jobs[key] = Date.now();
+        const dupKey = norm(j.title) + "|" + norm(slug);
+        if (seen.titles[dupKey]) continue; // same role already reported under another id or location
+        seen.titles[dupKey] = Date.now();
+        fresh.push({ ...j, ats, company: slug, key });
+      }
+    } catch (e) { errors.push(`${entry}: ${e.message}`); }
+  });
 
-  fresh.sort((a, b) => Date.parse(b.published) - Date.parse(a.published));
+  for (const j of fresh) j.score = score(j);
+  fresh.sort((a, b) => b.score - a.score || Date.parse(b.published) - Date.parse(a.published));
   let opened = 0;
-  if (firstRun) console.log(`First run: recorded ${Object.keys(seen.jobs).length} existing jobs; only jobs from the last ${MAX_AGE_HOURS}h become issues.`);
-  for (const job of fresh.slice(0, MAX_ISSUES_PER_RUN)) if (await createIssue(job)) opened++;
-  if (fresh.length > MAX_ISSUES_PER_RUN) console.log(`${fresh.length - MAX_ISSUES_PER_RUN} more matches skipped this run (cap ${MAX_ISSUES_PER_RUN}).`);
+  if (fresh.length && await createDigest(fresh)) opened = 1;
 
-  // forget entries older than 60 days so the file stays small
   const old = Date.now() - 60 * 86400e3;
   for (const m of [seen.jobs, seen.titles]) for (const k of Object.keys(m)) if (m[k] < old) delete m[k];
   fs.writeFileSync("seen.json", JSON.stringify(seen));
-  console.log(`Checked ${companies.length} companies, ${scanned} jobs. New matches: ${fresh.length}. Issues opened: ${opened}.`);
-  if (errors.length) console.log("Problems:\n  " + errors.join("\n  "));
+  console.log(`Checked ${ok}/${companies.length} boards, ${scanned} jobs in ${Math.round((Date.now() - t0) / 1000)}s. New matches: ${fresh.length}. Digest issues opened: ${opened}.`);
+  fresh.slice(0, 15).forEach(j => console.log(`  ${j.score}  ${j.title} | ${j.company} | ${j.location}`));
+  if (errors.length) console.log(`${errors.length} boards failed, e.g.:\n  ` + errors.slice(0, 10).join("\n  "));
 }
 main().catch(e => { console.error(e); process.exit(1); });
