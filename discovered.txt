@@ -1,4 +1,4 @@
-# Companies found by discover.mjs (LinkedIn past-hour jobs, TechCrunch funding news) and h1b-sponsors.mjs. Merged into boards.txt weekly.
+# Companies found by discover.mjs (LinkedIn past-hour jobs, TechCrunch funding news). Merged into boards.txt weekly.
 ashby:clickhouse
 ashby:formationbio
 ashby:gmi-cloud
