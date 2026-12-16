@@ -64,6 +64,7 @@ greenhouse:sparksoftcorporation
 greenhouse:sphinxdefense
 greenhouse:stmichaelsinc
 greenhouse:strivehealth
+greenhouse:trovebrands
 greenhouse:upstart
 greenhouse:vacobyhighspring
 greenhouse:viridiantherapeuticsinc
