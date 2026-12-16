@@ -2,6 +2,9 @@ name: job-watch
 on:
   schedule:
     - cron: "*/30 * * * *"   # every 30 minutes (GitHub may start a few minutes late)
+  workflow_run:                # also run right after discovery adds companies
+    workflows: [discover-companies]
+    types: [completed]
   workflow_dispatch:
     inputs:
       dry_run:

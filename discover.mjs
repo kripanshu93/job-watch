@@ -48,6 +48,7 @@ const fresh = [...names.keys()].filter(n => {
   return !slugGuesses(n).some(s => knownSlugs.has(s));
 });
 let added = 0;
+const dlog = fs.existsSync("discovered-log.json") ? JSON.parse(fs.readFileSync("discovered-log.json", "utf8")) : {};
 for (const name of fresh) {
   cache[norm(name)] = Date.now();
   outer: for (const slug of slugGuesses(name).slice(0, 4)) {
@@ -55,7 +56,7 @@ for (const name of fresh) {
       const info = await boardInfo(ats, slug);
       if (info.jobs > 0 && nameMatches(name, slug, info.name)) {
         const b = `${ats}:${slug}`;
-        if (!known.has(b)) { discovered.push(b); known.add(b); added++; console.log(`  + ${b}  (${name}, from ${names.get(name)})`); }
+        if (!known.has(b)) { discovered.push(b); known.add(b); added++; dlog[b] = Date.now(); console.log(`  + ${b}  (${name}, from ${names.get(name)})`); }
         break outer;
       }
     }
@@ -64,5 +65,6 @@ for (const name of fresh) {
 // keep the cache small
 for (const k of Object.keys(cache)) if (Date.now() - cache[k] > 45 * 86400e3) delete cache[k];
 fs.writeFileSync("discover-cache.json", JSON.stringify(cache));
+fs.writeFileSync("discovered-log.json", JSON.stringify(dlog));
 writeList("discovered.txt", ["Companies found by discover.mjs (LinkedIn past-hour jobs, TechCrunch funding news). Merged into boards.txt weekly."], discovered);
 console.log(`Checked ${fresh.length} new company names, added ${added} boards. discovered.txt now has ${discovered.length}.`);

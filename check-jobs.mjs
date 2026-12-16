@@ -11,7 +11,7 @@ const TITLE_EXCLUDE = /\b(staff|principal|director|head of|vp|vice president|gro
 // program/project manager titles in these areas are not PM roles
 const PROGRAM_NOISE = /\b(hr|people|benefits?|payroll|events?|legal|equity|compensation|facilities|construction|clinical|recruiting|talent|learning|l&d|communications|procurement|audit|accounting|tax|real estate|workplace|ehs|safety|grants?|nurs\w*|medical|field|site|installation|electrical|mechanical|maintenance|manufacturing|warehouse|creative|content|editorial|philanthropy|fundraising|volunteer|research program|government|federal|security clearance)\b/i;
 const MAX_AGE_HOURS = 24;      // ignore anything posted longer ago than this
-const DIGEST_ROWS = 60;        // rows shown in each run's issue
+const DIGEST_ROWS = 200;        // rows shown in each run's issue
 const PARALLEL = 12;           // boards checked at once
 // -------------------------------------------------------------------------
 
@@ -113,15 +113,15 @@ async function createDigest(jobs, dropped) {
   const repo = process.env.GITHUB_REPOSITORY, token = process.env.GITHUB_TOKEN, owner = process.env.GITHUB_REPOSITORY_OWNER;
   const age = j => { const m = Math.round((Date.now() - Date.parse(j.published)) / 60000); return m < 120 ? `${m} min` : `${Math.round(m / 60)} h`; };
   const esc = s => (s || "").replace(/\|/g, "/").replace(/\n/g, " ");
-  const rows = jobs.slice(0, DIGEST_ROWS).map((j, i) => `| ${i + 1} | ${j.score} | [${esc(j.title)}](${j.url}) | ${esc(pretty(j.company))} | ${esc(j.location).slice(0, 60) || "n/a"} | ${age(j)} ago | ${esc(j.pay) || ""} | ${j.visa === "yes" ? "✅ sponsors" : j.visa === "unknown" ? "?" : "not mentioned"}${j.pastSponsor ? ` · past PM H-1B (${j.pastSponsor})` : ""} | ${j.ats} |`);
+  const rows = jobs.slice(0, DIGEST_ROWS).map((j, i) => `| ${i + 1} | [${esc(j.title)}](${j.url}) | ${esc(pretty(j.company))} | ${esc(j.location).slice(0, 60) || "n/a"} | ${age(j)} ago | ${esc(j.pay) || ""} | ${j.visa === "yes" ? "✅ sponsors" : j.visa === "unknown" ? "?" : "not mentioned"}${j.pastSponsor ? ` · past PM H-1B (${j.pastSponsor})` : ""} | ${j.ats} | ${NEW_BOARDS.has(`${j.ats}:${j.company}`) ? "LinkedIn (new company)" : "company list"} |`);
   const body = [
-    `**${jobs.length} new matching jobs** this run, best fit first.` + (dropped.length ? ` ${dropped.length} more were left out because the description says no visa sponsorship or requires US citizenship/clearance.` : ""), "",
-    `| # | Fit | Role | Company | Location | Posted | Pay | Visa | Board |`, `|---|---|---|---|---|---|---|---|---|`, ...rows,
+    `**${jobs.length} new matching jobs** this run, newest first.` + (dropped.length ? ` ${dropped.length} more were left out because the description says no visa sponsorship or requires US citizenship/clearance.` : ""), "",
+    `| # | Role | Company | Location | Posted | Pay | Visa | Board | Found via |`, `|---|---|---|---|---|---|---|---|---|`, ...rows,
     jobs.length > DIGEST_ROWS ? `\n_${jobs.length - DIGEST_ROWS} lower-ranked matches not shown._` : "", "",
     `<details><summary>Job keys</summary>\n\n${jobs.slice(0, DIGEST_ROWS).map(j => "`" + j.key + "`").join(" ")}\n</details>`, "",
     owner ? `@${owner}` : "",
   ].join("\n");
-  const title = `${jobs.length} new PM jobs · ${fmtET(new Date().toISOString())} · top: ${jobs[0].title} @ ${pretty(jobs[0].company)}`.slice(0, 250);
+  const title = `${jobs.length} new PM jobs · ${fmtET(new Date().toISOString())} · newest: ${jobs[0].title} @ ${pretty(jobs[0].company)}`.slice(0, 250);
   if (!repo || !token) { console.log("DRY RUN\n" + title + "\n" + body.split("\n").slice(0, 45).join("\n")); return true; }
   const r = await fetch(`https://api.github.com/repos/${repo}/issues`, {
     method: "POST", headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "User-Agent": "job-watch" },
@@ -131,6 +131,8 @@ async function createDigest(jobs, dropped) {
   return true;
 }
 
+// boards discovery added in the last 2 hours (from discovered-log.json)
+const NEW_BOARDS = new Set(fs.existsSync("discovered-log.json") ? Object.entries(JSON.parse(fs.readFileSync("discovered-log.json", "utf8"))).filter(([, t]) => Date.now() - t < 2 * 3600e3).map(([b]) => b) : []);
 const SPONSORS = fs.existsSync("sponsors.json") ? JSON.parse(fs.readFileSync("sponsors.json", "utf8")).boards || {} : {};
 
 async function main() {
@@ -169,7 +171,7 @@ async function main() {
   const dropped = fresh.filter(j => j.visa === "no");
   const keep = fresh.filter(j => j.visa !== "no");
   for (const j of keep) { j.pastSponsor = SPONSORS[`${j.ats}:${j.company}`] || 0; j.score = score(j); }
-  keep.sort((a, b) => b.score - a.score || Date.parse(b.published) - Date.parse(a.published));
+  keep.sort((a, b) => Date.parse(b.published) - Date.parse(a.published)); // newest first, nothing cut
   let opened = 0;
   if (keep.length && await createDigest(keep, dropped)) opened = 1;
   dropped.forEach(j => console.log(`  dropped (no sponsorship): ${j.title} | ${j.company}`));
