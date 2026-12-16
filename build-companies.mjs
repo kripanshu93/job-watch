@@ -7,7 +7,7 @@ import { get, pool, boardInfo, slugGuesses, nameMatches, extractBoards, readList
 
 const QUICK = process.env.QUICK === "1";           // small test run
 const WAYBACK_FROM = "2024";
-const WAYBACK_MAX_LINES = QUICK ? 50000 : 3000000;  // per host
+const WAYBACK_MAX_LINES = QUICK ? 50000 : 1000000;  // per host
 const started = Date.now();
 const log = (...a) => console.log(`[${Math.round((Date.now() - started) / 1000)}s]`, ...a);
 
