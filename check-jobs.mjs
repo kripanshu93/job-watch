@@ -121,7 +121,7 @@ async function createDigest(jobs, dropped) {
     owner ? `@${owner}` : "",
   ].join("\n");
   const title = `${jobs.length} new PM jobs · ${fmtET(new Date().toISOString())} · top: ${jobs[0].title} @ ${pretty(jobs[0].company)}`.slice(0, 250);
-  if (!repo || !token) { console.log("DRY RUN\n" + title + "\n" + body); return true; }
+  if (!repo || !token) { console.log("DRY RUN\n" + title + "\n" + body.split("\n").slice(0, 45).join("\n")); return true; }
   const r = await fetch(`https://api.github.com/repos/${repo}/issues`, {
     method: "POST", headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "User-Agent": "job-watch" },
     body: JSON.stringify({ title, body, labels: ["digest"] }),
@@ -132,7 +132,9 @@ async function createDigest(jobs, dropped) {
 
 async function main() {
   const companies = [...new Set([...readList("companies.txt"), ...readList("boards.txt"), ...readList("discovered.txt")])];
-  let seen = fs.existsSync("seen.json") ? JSON.parse(fs.readFileSync("seen.json", "utf8")) : {};
+  const DRY = process.env.DRY_RUN === "1"; // test mode: ignore history, print instead of opening an issue
+  if (DRY) delete process.env.GITHUB_TOKEN;
+  let seen = !DRY && fs.existsSync("seen.json") ? JSON.parse(fs.readFileSync("seen.json", "utf8")) : {};
   if (seen.version !== 2) seen = { version: 2, jobs: {}, titles: seen.titles || {} }; // v2 stores matching jobs only
   const cutoff = Date.now() - MAX_AGE_HOURS * 3600e3;
   const fresh = []; const errors = [];
@@ -171,7 +173,7 @@ async function main() {
 
   const old = Date.now() - 60 * 86400e3;
   for (const m of [seen.jobs, seen.titles]) for (const k of Object.keys(m)) if (m[k] < old) delete m[k];
-  fs.writeFileSync("seen.json", JSON.stringify(seen));
+  if (!DRY) fs.writeFileSync("seen.json", JSON.stringify(seen));
   console.log(`Checked ${ok}/${companies.length} boards, ${scanned} jobs in ${Math.round((Date.now() - t0) / 1000)}s. New matches: ${fresh.length} (${dropped.length} dropped for sponsorship). Digest issues opened: ${opened}.`);
   keep.slice(0, 15).forEach(j => console.log(`  ${j.score}  [visa: ${j.visa}]  ${j.title} | ${j.company} | ${j.location}`));
   if (errors.length) console.log(`${errors.length} boards failed, e.g.:\n  ` + errors.slice(0, 10).join("\n  "));

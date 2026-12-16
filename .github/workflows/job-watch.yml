@@ -2,7 +2,11 @@ name: job-watch
 on:
   schedule:
     - cron: "*/30 * * * *"   # every 30 minutes (GitHub may start a few minutes late)
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "1 = test only (no issue, no history change)"
+        default: "0"
 permissions:
   contents: write
   issues: write
@@ -22,6 +26,7 @@ jobs:
         run: node check-jobs.mjs
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run || '0' }}
       - name: Save changes
         run: |
           git config user.name "job-watch"
