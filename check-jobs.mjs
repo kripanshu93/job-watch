@@ -12,7 +12,7 @@ const TITLE_EXCLUDE = /\b(staff|principal|director|head of|vp|vice president|gro
 const PROGRAM_NOISE = /\b(hr|people|benefits?|payroll|events?|legal|equity|compensation|facilities|construction|clinical|recruiting|talent|learning|l&d|communications|procurement|audit|accounting|tax|real estate|workplace|ehs|safety|grants?|nurs\w*|medical|field|site|installation|electrical|mechanical|maintenance|manufacturing|warehouse|creative|content|editorial|philanthropy|fundraising|volunteer|research program|government|federal|security clearance)\b/i;
 const MAX_AGE_HOURS = 24;      // ignore anything posted longer ago than this
 const DIGEST_ROWS = 60;        // rows shown in each run's issue
-const PARALLEL = 25;           // boards checked at once
+const PARALLEL = 12;           // boards checked at once
 // -------------------------------------------------------------------------
 
 const STATES = "AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC";
@@ -26,10 +26,15 @@ function isUS(loc) {
 }
 
 async function getJSON(url) {
-  const r = await fetch(url, { headers: { "User-Agent": "job-watch/1.0", Accept: "application/json" }, signal: AbortSignal.timeout(30000) });
-  if (r.status === 404) throw new Error("board not found (check the slug)");
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  return r.json();
+  for (let a = 0; ; a++) {
+    let r;
+    try { r = await fetch(url, { headers: { "User-Agent": "job-watch/1.0", Accept: "application/json" }, signal: AbortSignal.timeout(30000) }); }
+    catch (e) { if (a < 3) { await new Promise(s => setTimeout(s, 2000 * (a + 1))); continue; } throw e; }
+    if (r.status === 404) throw new Error("board not found (check the slug)");
+    if ((r.status === 429 || r.status >= 500) && a < 5) { await new Promise(s => setTimeout(s, 3000 * 2 ** a)); continue; }
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r.json();
+  }
 }
 
 const readers = {
