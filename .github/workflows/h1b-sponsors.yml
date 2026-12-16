@@ -1,0 +1,31 @@
+name: h1b-sponsors
+on:
+  schedule:
+    - cron: "0 8 1 */3 *"   # quarterly, 1st of the month
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: h1b-sponsors
+  cancel-in-progress: false
+jobs:
+  sponsors:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save xlsx@0.18.5
+      - name: Read DOL H-1B filings
+        run: node --max-old-space-size=12000 h1b-sponsors.mjs
+      - name: Save changes
+        run: |
+          git config user.name "job-watch"
+          git config user.email "job-watch@users.noreply.github.com"
+          git add sponsors.json discovered.txt
+          git diff --cached --quiet && exit 0
+          git commit -m "Update H-1B sponsor list"
+          for i in 1 2 3 4 5; do git pull --rebase -X theirs origin main && git push && exit 0; sleep $((i*7)); done
+          exit 1

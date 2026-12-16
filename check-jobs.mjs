@@ -105,6 +105,7 @@ function score(j) {
   if (j.pay) s += 0.3;
   if (/remote/i.test(j.location)) s += 0.3;
   if (j.visa === "yes") s += 1;
+  if (j.pastSponsor) s += 0.7;
   return Math.round(s * 10) / 10;
 }
 
@@ -112,7 +113,7 @@ async function createDigest(jobs, dropped) {
   const repo = process.env.GITHUB_REPOSITORY, token = process.env.GITHUB_TOKEN, owner = process.env.GITHUB_REPOSITORY_OWNER;
   const age = j => { const m = Math.round((Date.now() - Date.parse(j.published)) / 60000); return m < 120 ? `${m} min` : `${Math.round(m / 60)} h`; };
   const esc = s => (s || "").replace(/\|/g, "/").replace(/\n/g, " ");
-  const rows = jobs.slice(0, DIGEST_ROWS).map((j, i) => `| ${i + 1} | ${j.score} | [${esc(j.title)}](${j.url}) | ${esc(pretty(j.company))} | ${esc(j.location).slice(0, 60) || "n/a"} | ${age(j)} ago | ${esc(j.pay) || ""} | ${j.visa === "yes" ? "✅ sponsors" : j.visa === "unknown" ? "?" : "not mentioned"} | ${j.ats} |`);
+  const rows = jobs.slice(0, DIGEST_ROWS).map((j, i) => `| ${i + 1} | ${j.score} | [${esc(j.title)}](${j.url}) | ${esc(pretty(j.company))} | ${esc(j.location).slice(0, 60) || "n/a"} | ${age(j)} ago | ${esc(j.pay) || ""} | ${j.visa === "yes" ? "✅ sponsors" : j.visa === "unknown" ? "?" : "not mentioned"}${j.pastSponsor ? ` · past PM H-1B (${j.pastSponsor})` : ""} | ${j.ats} |`);
   const body = [
     `**${jobs.length} new matching jobs** this run, best fit first.` + (dropped.length ? ` ${dropped.length} more were left out because the description says no visa sponsorship or requires US citizenship/clearance.` : ""), "",
     `| # | Fit | Role | Company | Location | Posted | Pay | Visa | Board |`, `|---|---|---|---|---|---|---|---|---|`, ...rows,
@@ -129,6 +130,8 @@ async function createDigest(jobs, dropped) {
   if (!r.ok) { console.error("Issue failed:", r.status, await r.text()); return false; }
   return true;
 }
+
+const SPONSORS = fs.existsSync("sponsors.json") ? JSON.parse(fs.readFileSync("sponsors.json", "utf8")).boards || {} : {};
 
 async function main() {
   const companies = [...new Set([...readList("companies.txt"), ...readList("boards.txt"), ...readList("discovered.txt")])];
@@ -165,7 +168,7 @@ async function main() {
   await pool(fresh, 8, async j => { j.visa = await sponsorship(j); });
   const dropped = fresh.filter(j => j.visa === "no");
   const keep = fresh.filter(j => j.visa !== "no");
-  for (const j of keep) j.score = score(j);
+  for (const j of keep) { j.pastSponsor = SPONSORS[`${j.ats}:${j.company}`] || 0; j.score = score(j); }
   keep.sort((a, b) => b.score - a.score || Date.parse(b.published) - Date.parse(a.published));
   let opened = 0;
   if (keep.length && await createDigest(keep, dropped)) opened = 1;

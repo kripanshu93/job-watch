@@ -15,6 +15,7 @@ Finds new US product, program and project manager jobs on Greenhouse, Lever and 
 - `companies.txt`: your own list (`greenhouse:stripe`, `lever:onit`, `ashby:ramp`). Edit freely.
 - `boards.txt`: built automatically. Don't edit it.
 - `discovered.txt`: added automatically, merged into `boards.txt` each week.
+- `sponsors.json`: companies that filed H-1Bs for PM-type roles, from Department of Labor data, refreshed quarterly. Used only to rank jobs higher; the job description still decides.
 - `seen.json`: jobs already reported.
 
 ## Changing the filters
