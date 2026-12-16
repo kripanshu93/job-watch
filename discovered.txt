@@ -9,6 +9,7 @@ ashby:quindar
 ashby:runlayer
 ashby:serval
 ashby:snowflake
+ashby:sokin
 ashby:spoton
 ashby:substack
 ashby:teamworks
@@ -59,5 +60,6 @@ greenhouse:upstart
 greenhouse:vacobyhighspring
 greenhouse:viridiantherapeuticsinc
 greenhouse:westernunion
+lever:linkedin
 lever:oliverwyman
 lever:peerspace
