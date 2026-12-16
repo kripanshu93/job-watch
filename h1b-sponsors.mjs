@@ -21,16 +21,17 @@ const files = []; const yearsDone = new Set();
 for (const url of candidates) {
   const y = url.match(/FY(\d{4})/)[1];
   if (yearsDone.has(y)) continue;
-  const h = await fetch(url, { method: "HEAD", headers: UA }).catch(() => null);
+  const h = await fetch(url, { headers: { ...UA, accept: "*/*", "accept-language": "en-US,en;q=0.9", referer: "https://www.dol.gov/agencies/eta/foreign-labor/performance", range: "bytes=0-1023" } }).catch(() => null);
+  if (h) await h.arrayBuffer().catch(() => null);
   console.log(`${h?.status ?? "ERR"}  ${url}`);
-  if (h?.ok && /sheet|octet|excel|zip/i.test(h.headers.get("content-type") || "")) { files.push(url); yearsDone.add(y); }
+  if (h && (h.ok || h.status === 206) && /sheet|octet|excel|zip/i.test(h.headers.get("content-type") || "")) { files.push(url); yearsDone.add(y); }
 }
 if (!files.length) { console.log("No LCA disclosure file found at the known addresses."); process.exit(1); }
 
 const employers = new Map(); // name -> count
 for (const url of files) {
   console.log(`Downloading ${url}`);
-  const buf = Buffer.from(await (await fetch(url, { headers: UA })).arrayBuffer());
+  const buf = Buffer.from(await (await fetch(url, { headers: { ...UA, accept: "*/*", referer: "https://www.dol.gov/agencies/eta/foreign-labor/performance" } })).arrayBuffer());
   console.log(`  ${Math.round(buf.length / 1e6)} MB, parsing...`);
   const wb = XLSX.read(buf, { type: "buffer", dense: true });
   const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
