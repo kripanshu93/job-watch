@@ -1,21 +1,22 @@
 {
- "built": "2026-12-16T02:02:14.844Z",
- "total": 3544,
+ "built": "2026-12-16T04:30:44.648Z",
+ "total": 10462,
  "byAts": {
-  "greenhouse": 1393,
-  "lever": 357,
-  "ashby": 1794
+  "greenhouse": 4833,
+  "lever": 1768,
+  "ashby": 3861
  },
  "bySource": {
-  "wayback": 2839,
-  "commoncrawl": 26,
-  "github-list": 209,
-  "companies.txt": 20,
-  "yc": 413,
-  "russell1000": 18,
-  "sp500": 5,
-  "wiki-ca": 14
+  "wayback": 10308,
+  "commoncrawl": 30,
+  "boards.txt": 72,
+  "discovered.txt": 4,
+  "yc": 22,
+  "sp500": 1,
+  "wiki-states": 21,
+  "russell1000": 3,
+  "wiki-ca": 1
  },
- "candidates": 6511,
- "names": 5851
+ "candidates": 25540,
+ "names": 12673
 }
