@@ -14,6 +14,7 @@ ashby:spoton
 ashby:substack
 ashby:teamworks
 ashby:webai
+greenhouse:alphasense
 greenhouse:altentechnologyusa
 greenhouse:altruist
 greenhouse:ambiqmicroinc
@@ -21,6 +22,8 @@ greenhouse:americanequityinvestmentlifeinsurancecompany
 greenhouse:archlynkllc
 greenhouse:avidxchangeinc
 greenhouse:axiom
+greenhouse:axogen
+greenhouse:braze
 greenhouse:browserbaseinc
 greenhouse:clearlinktechnologiesllc
 greenhouse:clearviewhealthcarepartners
@@ -55,6 +58,7 @@ greenhouse:rubrik
 greenhouse:samsungresearchamerica
 greenhouse:searceinc
 greenhouse:sonymusicentertainment
+greenhouse:sothebys
 greenhouse:sparksoftcorporation
 greenhouse:sphinxdefense
 greenhouse:stmichaelsinc
