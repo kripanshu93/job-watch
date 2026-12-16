@@ -67,6 +67,7 @@ greenhouse:upstart
 greenhouse:vacobyhighspring
 greenhouse:viridiantherapeuticsinc
 greenhouse:westernunion
+lever:kanbrick
 lever:linkedin
 lever:oliverwyman
 lever:peerspace
