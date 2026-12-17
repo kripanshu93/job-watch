@@ -3,10 +3,15 @@
 // company's Greenhouse/Lever/Ashby board, verifies it, and adds new ones to
 // discovered.txt. Names already tried are cached so they aren't re-checked.
 import fs from "node:fs";
-import { get, sleep, boardInfo, slugGuesses, nameMatches, readList, writeList, norm } from "./lib.mjs";
+import { get, sleep, pool, boardInfo, slugGuesses, nameMatches, readList, writeList, norm } from "./lib.mjs";
 
-const KEYWORDS = ["product manager", "product owner", "technical program manager", "program manager", "product operations"];
-const PAGES = 10; // 10 results per page
+// WINDOW=day (daily run): LinkedIn's past-24-hours search, more keywords and pages.
+// Default (hourly run): past hour.
+const DAILY = process.env.WINDOW === "day";
+const TPR = DAILY ? "r86400" : "r3600";
+const KEYWORDS = ["product manager", "product owner", "technical program manager", "program manager", "product operations"]
+  .concat(DAILY ? ["associate product manager", "senior product manager", "AI product manager", "product lead"] : []);
+const PAGES = DAILY ? 30 : 10; // 10 results per page
 const cache = fs.existsSync("discover-cache.json") ? JSON.parse(fs.readFileSync("discover-cache.json", "utf8")) : {};
 const known = new Set([...readList("companies.txt"), ...readList("boards.txt"), ...readList("discovered.txt")]);
 const knownSlugs = new Set([...known].map(b => b.split(":")[1]));
@@ -17,7 +22,7 @@ const dec = s => s.replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/&quot;
 const names = new Map(); let li429 = 0, liJobs = 0;
 for (const kw of KEYWORDS) {
   for (let p = 0; p < PAGES; p++) {
-    const url = `https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=${encodeURIComponent(kw)}&location=United%20States&geoId=103644278&f_TPR=r3600&sortBy=DD&start=${p * 10}`;
+    const url = `https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=${encodeURIComponent(kw)}&location=United%20States&geoId=103644278&f_TPR=${TPR}&sortBy=DD&start=${p * 10}`;
     let r;
     for (let a = 0; a < 4; a++) { r = await get(url, { tries: 1 }); if (r.status !== 429) break; li429++; await sleep(5000 * (a + 1)); }
     if (r.status !== 200) break;
@@ -30,7 +35,7 @@ for (const kw of KEYWORDS) {
     await sleep(1500);
   }
 }
-console.log(`LinkedIn: ${liJobs} past-hour jobs, ${names.size} companies, ${li429} rate-limit retries`);
+console.log(`LinkedIn: ${liJobs} ${DAILY ? "past-24h" : "past-hour"} jobs, ${names.size} companies, ${li429} rate-limit retries`);
 
 // 2. TechCrunch funding news
 for (const feed of ["https://techcrunch.com/tag/funding/feed/", "https://techcrunch.com/category/venture/feed/", "https://techcrunch.com/category/startups/feed/"]) {
@@ -49,19 +54,19 @@ const fresh = [...names.keys()].filter(n => {
 });
 let added = 0;
 const dlog = fs.existsSync("discovered-log.json") ? JSON.parse(fs.readFileSync("discovered-log.json", "utf8")) : {};
-for (const name of fresh) {
+await pool(fresh, 12, async name => {
   cache[norm(name)] = Date.now();
-  outer: for (const slug of slugGuesses(name).slice(0, 4)) {
+  for (const slug of slugGuesses(name).slice(0, 4)) {
     for (const ats of ["greenhouse", "ashby", "lever"]) {
       const info = await boardInfo(ats, slug);
       if (info.jobs > 0 && nameMatches(name, slug, info.name)) {
         const b = `${ats}:${slug}`;
         if (!known.has(b)) { discovered.push(b); known.add(b); added++; dlog[b] = Date.now(); console.log(`  + ${b}  (${name}, from ${names.get(name)})`); }
-        break outer;
+        return;
       }
     }
   }
-}
+});
 // keep the cache small
 for (const k of Object.keys(cache)) if (Date.now() - cache[k] > 45 * 86400e3) delete cache[k];
 fs.writeFileSync("discover-cache.json", JSON.stringify(cache));
