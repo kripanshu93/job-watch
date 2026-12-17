@@ -9,7 +9,9 @@ ashby:noetic
 ashby:noom-inc
 ashby:quindar
 ashby:runlayer
+ashby:sentient-foundation
 ashby:serval
+ashby:servicetitan
 ashby:snowflake
 ashby:sokin
 ashby:spoton
@@ -76,6 +78,8 @@ greenhouse:upstart
 greenhouse:vacobyhighspring
 greenhouse:viridiantherapeuticsinc
 greenhouse:westernunion
+greenhouse:workstream
+greenhouse:wpp
 lever:kanbrick
 lever:linkedin
 lever:oliverwyman
