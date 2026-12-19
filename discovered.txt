@@ -8,6 +8,7 @@ ashby:lumilens
 ashby:noetic
 ashby:noom-inc
 ashby:quindar
+ashby:regscale
 ashby:runlayer
 ashby:sentient-foundation
 ashby:serval
@@ -43,6 +44,7 @@ greenhouse:experient
 greenhouse:farmcreditbankoftexas
 greenhouse:fnsinc
 greenhouse:fortrobotics
+greenhouse:generatebiomedicines
 greenhouse:gitlab
 greenhouse:grvty
 greenhouse:hunterdouglas
@@ -53,12 +55,14 @@ greenhouse:integra
 greenhouse:intersystems
 greenhouse:kaicyberinc
 greenhouse:koreaiinc
+greenhouse:merceradvisors
 greenhouse:meridian
 greenhouse:metropolitancommercialbank
 greenhouse:mgproperties
 greenhouse:michelscorporation
 greenhouse:monetary
 greenhouse:mongodb
+greenhouse:motivity
 greenhouse:muonspace
 greenhouse:mxtechnologiesinc
 greenhouse:newcibovitallc
@@ -80,11 +84,16 @@ greenhouse:sparksoftcorporation
 greenhouse:sphinxdefense
 greenhouse:stmichaelsinc
 greenhouse:strivehealth
+greenhouse:tekmetric
 greenhouse:trovebrands
 greenhouse:upstart
 greenhouse:vacobyhighspring
+greenhouse:vectorusa
 greenhouse:viridiantherapeuticsinc
+greenhouse:volexity
+greenhouse:waymo
 greenhouse:westernunion
+greenhouse:workato
 greenhouse:workstream
 greenhouse:wpp
 lever:kanbrick
