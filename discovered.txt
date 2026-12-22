@@ -1,5 +1,6 @@
 # Companies found by discover.mjs (LinkedIn past-hour jobs, TechCrunch funding news). Merged into boards.txt weekly.
 ashby:clickhouse
+ashby:commence
 ashby:elevare-health
 ashby:formationbio
 ashby:gmi-cloud
@@ -7,6 +8,7 @@ ashby:ironsite
 ashby:karta
 ashby:liza-health
 ashby:lumilens
+ashby:monyocorp
 ashby:noetic
 ashby:noom-inc
 ashby:quindar
@@ -41,6 +43,7 @@ greenhouse:coupang
 greenhouse:crossroads
 greenhouse:deepintent
 greenhouse:elixirrdigital
+greenhouse:employeenavigator
 greenhouse:empowerpharmacy
 greenhouse:energyexemplarllc
 greenhouse:engine
@@ -54,12 +57,14 @@ greenhouse:fortrobotics
 greenhouse:generatebiomedicines
 greenhouse:gitlab
 greenhouse:grvty
+greenhouse:habitathealth
 greenhouse:hunterdouglas
 greenhouse:ignitedigital
 greenhouse:imanage
 greenhouse:insurityllc
 greenhouse:integra
 greenhouse:intersystems
+greenhouse:jobnimbus
 greenhouse:kaicyberinc
 greenhouse:koreaiinc
 greenhouse:merceradvisors
