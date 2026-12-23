@@ -11,6 +11,7 @@ ashby:lumilens
 ashby:monyocorp
 ashby:noetic
 ashby:noom-inc
+ashby:payward
 ashby:quindar
 ashby:regscale
 ashby:runlayer
@@ -21,6 +22,7 @@ ashby:snowflake
 ashby:sokin
 ashby:spoton
 ashby:substack
+ashby:teal-health
 ashby:teamworks
 ashby:toolbx
 ashby:webai
@@ -39,6 +41,7 @@ greenhouse:braze
 greenhouse:browserbaseinc
 greenhouse:clearlinktechnologiesllc
 greenhouse:clearviewhealthcarepartners
+greenhouse:consilio
 greenhouse:coupang
 greenhouse:crossroads
 greenhouse:deepintent
@@ -46,13 +49,16 @@ greenhouse:elixirrdigital
 greenhouse:employeenavigator
 greenhouse:empowerpharmacy
 greenhouse:energyexemplarllc
+greenhouse:enfos
 greenhouse:engine
+greenhouse:equilend
 greenhouse:ethos
 greenhouse:evertrue
 greenhouse:experient
 greenhouse:farmcreditbankoftexas
 greenhouse:fnsinc
 greenhouse:foratravel
+greenhouse:formic
 greenhouse:fortrobotics
 greenhouse:generatebiomedicines
 greenhouse:gitlab
@@ -66,6 +72,7 @@ greenhouse:integra
 greenhouse:intersystems
 greenhouse:jobnimbus
 greenhouse:kaicyberinc
+greenhouse:koch
 greenhouse:koreaiinc
 greenhouse:merceradvisors
 greenhouse:meridian
@@ -86,6 +93,7 @@ greenhouse:patronusaiinc
 greenhouse:peregrine
 greenhouse:prove
 greenhouse:putnamassociatesllc
+greenhouse:queracomputinginc
 greenhouse:roblox
 greenhouse:rubrik
 greenhouse:samsungresearchamerica
@@ -97,7 +105,10 @@ greenhouse:sphinxdefense
 greenhouse:stmichaelsinc
 greenhouse:strivehealth
 greenhouse:tekmetric
+greenhouse:tenstorrent
+greenhouse:themxgroup
 greenhouse:theweathercompany
+greenhouse:triafederal
 greenhouse:trovebrands
 greenhouse:upstart
 greenhouse:vacobyhighspring
@@ -110,6 +121,7 @@ greenhouse:workato
 greenhouse:workstream
 greenhouse:wpp
 lever:kanbrick
+lever:knightwerx
 lever:linkedin
 lever:oliverwyman
 lever:peerspace
