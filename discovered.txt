@@ -4,6 +4,7 @@ ashby:commence
 ashby:elevare-health
 ashby:formationbio
 ashby:gmi-cloud
+ashby:goodrx
 ashby:inferra
 ashby:ironsite
 ashby:karta
@@ -74,6 +75,7 @@ greenhouse:imanage
 greenhouse:insurityllc
 greenhouse:integra
 greenhouse:intersystems
+greenhouse:itradenetworkinc
 greenhouse:jobnimbus
 greenhouse:kaicyberinc
 greenhouse:koch
@@ -111,6 +113,7 @@ greenhouse:sonymusicentertainment
 greenhouse:sothebys
 greenhouse:sovrn
 greenhouse:sparksoftcorporation
+greenhouse:sphereentertainment
 greenhouse:sphinxdefense
 greenhouse:stmichaelsinc
 greenhouse:strivehealth
