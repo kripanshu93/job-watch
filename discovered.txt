@@ -44,6 +44,7 @@ greenhouse:avidxchangeinc
 greenhouse:axiom
 greenhouse:axogen
 greenhouse:axon
+greenhouse:ayahealthcare
 greenhouse:braze
 greenhouse:browserbaseinc
 greenhouse:clearlinktechnologiesllc
@@ -97,6 +98,7 @@ greenhouse:motivity
 greenhouse:muonspace
 greenhouse:mxtechnologiesinc
 greenhouse:newcibovitallc
+greenhouse:newtonresearch
 greenhouse:nmi
 greenhouse:officeally
 greenhouse:pallet
@@ -125,6 +127,7 @@ greenhouse:sunscientific
 greenhouse:tau
 greenhouse:tekmetric
 greenhouse:tenstorrent
+greenhouse:thatch
 greenhouse:themxgroup
 greenhouse:theweathercompany
 greenhouse:triafederal
@@ -146,3 +149,4 @@ lever:knightwerx
 lever:linkedin
 lever:oliverwyman
 lever:peerspace
+lever:rosaiclabs
