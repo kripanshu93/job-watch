@@ -4,6 +4,7 @@ ashby:commence
 ashby:confidential
 ashby:elevare-health
 ashby:formationbio
+ashby:frontera
 ashby:gmi-cloud
 ashby:goodrx
 ashby:inferra
@@ -45,6 +46,7 @@ greenhouse:axiom
 greenhouse:axogen
 greenhouse:axon
 greenhouse:ayahealthcare
+greenhouse:bold
 greenhouse:braze
 greenhouse:browserbaseinc
 greenhouse:clearlinktechnologiesllc
