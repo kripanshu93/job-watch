@@ -9,7 +9,7 @@ import { pool, readList } from "./lib.mjs";
 export const TITLE_INCLUDE = /product manager|product owner|product management|program manager|project manager|product operations|product ops/i;
 export const TITLE_EXCLUDE = /\b(staff|principal|director|head of|vp|vice president|group product|chief|intern|internship|co-?op|product marketing|marketing|sales|account manager|customer success|contract|contractor|temporary|part[- ]time)\b/i;
 // program/project manager titles in these areas are not PM roles
-export const PROGRAM_NOISE = /\b(hr|people|benefits?|payroll|events?|legal|equity|compensation|facilities|construction|clinical|recruiting|talent|learning|l&d|communications|procurement|audit|accounting|tax|real estate|workplace|ehs|safety|grants?|nurs\w*|medical|field|site|installation|electrical|mechanical|maintenance|manufacturing|warehouse|creative|content|editorial|philanthropy|fundraising|volunteer|research program|government|federal|security clearance)\b/i;
+export const PROGRAM_NOISE = /\b(public relations|pr|brand|community|social media|hr|people|benefits?|payroll|events?|legal|equity|compensation|facilities|construction|clinical|recruiting|talent|learning|l&d|communications|procurement|audit|accounting|tax|real estate|workplace|ehs|safety|grants?|nurs\w*|medical|field|site|installation|electrical|mechanical|maintenance|manufacturing|warehouse|creative|content|editorial|philanthropy|fundraising|volunteer|research program|government|federal|security clearance)\b/i;
 const MAX_AGE_HOURS = 24;      // ignore anything posted longer ago than this
 const DIGEST_ROWS = 200;        // rows shown in each run's issue
 const PARALLEL = 12;           // boards checked at once
@@ -17,9 +17,12 @@ const PARALLEL = 12;           // boards checked at once
 
 const STATES = "AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC";
 const RE_US = new RegExp(`\\b(united states|usa|u\\.s\\.a?|us-remote|remote[ ,\\-–(]*us\\b|us[ ,\\-–]*remote|new york|san francisco|bay area|seattle|bellevue|boston|chicago|austin|dallas|houston|denver|los angeles|san diego|san jose|palo alto|mountain view|atlanta|washington|charlotte|miami|philadelphia|pittsburgh|portland|salt lake|phoenix|minneapolis|nashville|raleigh|detroit|columbus|mclean|arlington|plano)\\b|,\\s*(${STATES})\\b`, "i");
-const RE_NON_US = /\b(canada|toronto|vancouver|mexico|brazil|argentina|colombia|uk|united kingdom|london|ireland|dublin|germany|berlin|france|paris|spain|netherlands|amsterdam|poland|estonia|sweden|switzerland|europe|emea|india|bengaluru|bangalore|singapore|hong kong|japan|tokyo|korea|australia|sydney|israel|apac|latam)\b/i;
+const RE_NON_US = /\b(canada|toronto|vancouver|montreal|mexico|brazil|argentina|colombia|uk|united kingdom|london|ireland|dublin|germany|berlin|munich|france|paris|spain|madrid|barcelona|portugal|lisbon|netherlands|amsterdam|poland|warsaw|estonia|sweden|switzerland|zurich|europe|emea|india|bengaluru|bangalore|hyderabad|pune|mumbai|chennai|gurgaon|gurugram|noida|delhi|singapore|hong kong|japan|tokyo|korea|seoul|taiwan|taipei|indonesia|jakarta|philippines|manila|vietnam|australia|sydney|melbourne|new zealand|israel|tel aviv|uae|dubai|apac|latam)\b/i;
+// strong US signals: the country, US-remote, or a US city name (not a bare state code, since ", IN" can mean India)
+const RE_US_WORDS = /\b(united states|usa|u\.s\.a?|us-remote|remote[ ,\-–(]*us\b|us[ ,\-–]*remote|new york|san francisco|bay area|seattle|bellevue|boston|chicago|austin|dallas|houston|denver|los angeles|san diego|san jose|palo alto|mountain view|atlanta|washington|charlotte|miami|philadelphia|pittsburgh|portland|salt lake|phoenix|minneapolis|nashville|raleigh|detroit|columbus|mclean|arlington|plano)\b/i;
 export function isUS(loc) {
   const s = loc || "";
+  if (RE_NON_US.test(s) && !RE_US_WORDS.test(s)) return false; // e.g. "Bengaluru, IN": the IN is India, not Indiana
   if (RE_US.test(s)) return true;
   if (RE_NON_US.test(s)) return false;
   return /^\s*remote\s*$/i.test(s); // plain "Remote" counts; anything unclear doesn't
@@ -185,4 +188,4 @@ async function main() {
 }
 // run only when executed directly (practice-sample.mjs imports the filters above)
 import { pathToFileURL } from "node:url";
-if (import.meta.url === pathToFileURL(process.argv[1]).href) main().catch(e => { console.error(e); process.exit(1); });
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main().catch(e => { console.error(e); process.exit(1); });

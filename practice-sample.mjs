@@ -11,7 +11,8 @@ const SINCE = process.env.SINCE ? Date.parse(process.env.SINCE) : Date.now() - 3
 const COUNT = +(process.env.COUNT || 12);
 const today = new Date().toISOString().slice(0, 10);
 const used = new Set(fs.existsSync("practice/used.json") ? JSON.parse(fs.readFileSync("practice/used.json", "utf8")) : []);
-const boards = [...new Set([...readList("companies.txt"), ...readList("boards.txt"), ...readList("discovered.txt")])];
+// boards whose name says referrals-only can't take normal applications
+const boards = [...new Set([...readList("companies.txt"), ...readList("boards.txt"), ...readList("discovered.txt")])].filter(b => !/referral/i.test(b));
 
 const kept = [], rejected = { title: [], program: [], project: [], location: [], sponsorship: [] };
 let scanned = 0, ok = 0;
@@ -56,7 +57,10 @@ async function fullText(j) {
 kept.sort(() => Math.random() - 0.5);
 const cells = {}; for (const j of kept) { const k = typeOf(j.title) + " / " + levelOf(j.title); (cells[k] ||= []).push(j); }
 const picked = [], companies = new Set(), droppedForVisa = [];
-const order = Object.keys(cells).sort((a, b) => cells[a].length - cells[b].length);
+// core roles first (what Kripanshu applies to most), then the rest for variety
+const PRIORITY = ["PM / Mid", "PM / Senior", "Technical/AI PM / Mid", "Technical/AI PM / Senior", "PM / Associate", "TPM / Mid", "TPM / Senior",
+  "Product Ops / Mid", "Product Owner / Mid", "Product Ops / Senior", "Product Owner / Senior", "Program/Project / Mid", "Technical/AI PM / Associate", "Product Ops / Associate", "Program/Project / Senior"];
+const order = [...PRIORITY.filter(k => cells[k]), ...Object.keys(cells).filter(k => !PRIORITY.includes(k))];
 for (let round = 0; picked.length < COUNT && round < 50; round++) {
   let progress = false;
   for (const k of order) {
