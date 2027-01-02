@@ -6,10 +6,10 @@ import fs from "node:fs";
 import { pool, readList } from "./lib.mjs";
 
 // ---- settings you can change -------------------------------------------
-const TITLE_INCLUDE = /product manager|product owner|product management|program manager|project manager|product operations|product ops/i;
-const TITLE_EXCLUDE = /\b(staff|principal|director|head of|vp|vice president|group product|chief|intern|internship|co-?op|product marketing|marketing|sales|account manager|customer success|contract|contractor|temporary|part[- ]time)\b/i;
+export const TITLE_INCLUDE = /product manager|product owner|product management|program manager|project manager|product operations|product ops/i;
+export const TITLE_EXCLUDE = /\b(staff|principal|director|head of|vp|vice president|group product|chief|intern|internship|co-?op|product marketing|marketing|sales|account manager|customer success|contract|contractor|temporary|part[- ]time)\b/i;
 // program/project manager titles in these areas are not PM roles
-const PROGRAM_NOISE = /\b(hr|people|benefits?|payroll|events?|legal|equity|compensation|facilities|construction|clinical|recruiting|talent|learning|l&d|communications|procurement|audit|accounting|tax|real estate|workplace|ehs|safety|grants?|nurs\w*|medical|field|site|installation|electrical|mechanical|maintenance|manufacturing|warehouse|creative|content|editorial|philanthropy|fundraising|volunteer|research program|government|federal|security clearance)\b/i;
+export const PROGRAM_NOISE = /\b(hr|people|benefits?|payroll|events?|legal|equity|compensation|facilities|construction|clinical|recruiting|talent|learning|l&d|communications|procurement|audit|accounting|tax|real estate|workplace|ehs|safety|grants?|nurs\w*|medical|field|site|installation|electrical|mechanical|maintenance|manufacturing|warehouse|creative|content|editorial|philanthropy|fundraising|volunteer|research program|government|federal|security clearance)\b/i;
 const MAX_AGE_HOURS = 24;      // ignore anything posted longer ago than this
 const DIGEST_ROWS = 200;        // rows shown in each run's issue
 const PARALLEL = 12;           // boards checked at once
@@ -18,14 +18,14 @@ const PARALLEL = 12;           // boards checked at once
 const STATES = "AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC";
 const RE_US = new RegExp(`\\b(united states|usa|u\\.s\\.a?|us-remote|remote[ ,\\-–(]*us\\b|us[ ,\\-–]*remote|new york|san francisco|bay area|seattle|bellevue|boston|chicago|austin|dallas|houston|denver|los angeles|san diego|san jose|palo alto|mountain view|atlanta|washington|charlotte|miami|philadelphia|pittsburgh|portland|salt lake|phoenix|minneapolis|nashville|raleigh|detroit|columbus|mclean|arlington|plano)\\b|,\\s*(${STATES})\\b`, "i");
 const RE_NON_US = /\b(canada|toronto|vancouver|mexico|brazil|argentina|colombia|uk|united kingdom|london|ireland|dublin|germany|berlin|france|paris|spain|netherlands|amsterdam|poland|estonia|sweden|switzerland|europe|emea|india|bengaluru|bangalore|singapore|hong kong|japan|tokyo|korea|australia|sydney|israel|apac|latam)\b/i;
-function isUS(loc) {
+export function isUS(loc) {
   const s = loc || "";
   if (RE_US.test(s)) return true;
   if (RE_NON_US.test(s)) return false;
   return /^\s*remote\s*$/i.test(s); // plain "Remote" counts; anything unclear doesn't
 }
 
-async function getJSON(url) {
+export async function getJSON(url) {
   for (let a = 0; ; a++) {
     let r;
     try { r = await fetch(url, { headers: { "User-Agent": "job-watch/1.0", Accept: "application/json" }, signal: AbortSignal.timeout(30000) }); }
@@ -37,7 +37,7 @@ async function getJSON(url) {
   }
 }
 
-const readers = {
+export const readers = {
   async greenhouse(slug) {
     const d = await getJSON(`https://boards-api.greenhouse.io/v1/boards/${slug}/jobs`);
     return (d.jobs || []).map(j => ({ id: String(j.id), title: j.title, location: j.location?.name || "",
@@ -65,7 +65,7 @@ const norm = s => (s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const fmtET = iso => new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " ET";
 const pretty = slug => slug.replace(/[-_.]+/g, " ").replace(/\b\w/g, c => c.toUpperCase());
 
-function wanted(title) {
+export function wanted(title) {
   if (!TITLE_INCLUDE.test(title) || TITLE_EXCLUDE.test(title)) return false;
   if (/program manager|project manager/i.test(title) && !/product|technical program/i.test(title) && PROGRAM_NOISE.test(title)) return false;
   // plain "project manager" is usually construction/engineering; keep only tech ones
@@ -74,10 +74,10 @@ function wanted(title) {
 }
 
 // ---- sponsorship check from the job description -------------------------
-const NO_SPONSOR = /\b(?:not|unable to|cannot|can'?t|won'?t|will not|does not|do not|is not able to|are not able to|no)\s+(?:be able to\s+)?(?:provide|offer|support|sponsor|consider)\w*\s+(?:\w+\s+){0,5}?(?:visa|sponsorship|h-?1b|work authorization)|without\s+(?:the\s+)?(?:need\s+for\s+)?(?:current\s+or\s+future\s+|future\s+)?(?:employer\s+|visa\s+|immigration\s+)?sponsorship|sponsorship\s+(?:is\s+)?not\s+(?:available|offered|provided|possible)|no\s+(?:visa\s+)?sponsorship|(?:u\.?s\.?|united states)\s+citizenship\s+(?:is\s+)?required|must\s+be\s+(?:a\s+)?(?:u\.?s\.?|united states)\s+citizen|(?:active|current)\s+(?:\w+\s+)?(?:security\s+)?clearance\s+(?:is\s+)?required|(?:secret|ts\/sci|top secret)\s+clearance/i;
-const YES_SPONSOR = /\b(?:will|can|able to|do|does|happy to|open to)\s+(?:provide|offer|sponsor|support|consider)\w*\s+(?:\w+\s+){0,3}?(?:visa|sponsorship|h-?1b)|(?:visa\s+)?sponsorship\s+(?:is\s+)?available|we\s+sponsor\s+visas/i;
-const plain = h => (h || "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/&nbsp;|&#160;/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-async function sponsorship(j) {
+export const NO_SPONSOR = /\b(?:not|unable to|cannot|can'?t|won'?t|will not|does not|do not|is not able to|are not able to|no)\s+(?:be able to\s+)?(?:provide|offer|support|sponsor|consider)\w*\s+(?:\w+\s+){0,5}?(?:visa|sponsorship|h-?1b|work authorization)|without\s+(?:the\s+)?(?:need\s+for\s+)?(?:current\s+or\s+future\s+|future\s+)?(?:employer\s+|visa\s+|immigration\s+)?sponsorship|sponsorship\s+(?:is\s+)?not\s+(?:available|offered|provided|possible)|no\s+(?:visa\s+)?sponsorship|(?:u\.?s\.?|united states)\s+citizenship\s+(?:is\s+)?required|must\s+be\s+(?:a\s+)?(?:u\.?s\.?|united states)\s+citizen|(?:active|current)\s+(?:\w+\s+)?(?:security\s+)?clearance\s+(?:is\s+)?required|(?:secret|ts\/sci|top secret)\s+clearance/i;
+export const YES_SPONSOR = /\b(?:will|can|able to|do|does|happy to|open to)\s+(?:provide|offer|sponsor|support|consider)\w*\s+(?:\w+\s+){0,3}?(?:visa|sponsorship|h-?1b)|(?:visa\s+)?sponsorship\s+(?:is\s+)?available|we\s+sponsor\s+visas/i;
+export const plain = h => (h || "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/&nbsp;|&#160;/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+export async function sponsorship(j) {
   let text = j.text || "";
   if (!text && j.ats === "greenhouse") {
     try { text = (await getJSON(`https://boards-api.greenhouse.io/v1/boards/${j.company}/jobs/${j.id}`)).content || ""; } catch { }
@@ -183,4 +183,6 @@ async function main() {
   keep.slice(0, 15).forEach(j => console.log(`  ${j.score}  [visa: ${j.visa}]  ${j.title} | ${j.company} | ${j.location}`));
   if (errors.length) console.log(`${errors.length} boards failed, e.g.:\n  ` + errors.slice(0, 10).join("\n  "));
 }
-main().catch(e => { console.error(e); process.exit(1); });
+// run only when executed directly (practice-sample.mjs imports the filters above)
+import { pathToFileURL } from "node:url";
+if (import.meta.url === pathToFileURL(process.argv[1]).href) main().catch(e => { console.error(e); process.exit(1); });
